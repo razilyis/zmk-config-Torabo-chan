@@ -35,7 +35,10 @@ jobs:
           west init -l config
           west update --fetch-opt=--filter=tree:0
           west zephyr-export
-      - name: Build PAW3222 and ZW3021 with USB browser configuration
+      - name: Route Web Bluetooth replies to the active Torabo-chan HID host
+        working-directory: /tmp/torabo-west/zmk-driver-zw3021
+        run: git apply "$GITHUB_WORKSPACE/scripts/torabo-ble.patch"
+      - name: Build PAW3222 and ZW3021 with USB and Bluetooth browser configuration
         working-directory: /tmp/torabo-west
         run: |
           west build -s zmk/app -d build -b seeeduino_xiao_ble -S zmk-usb-logging -- \
@@ -43,10 +46,16 @@ jobs:
             -DZMK_EXTRA_MODULES="$GITHUB_WORKSPACE" \
             -DSHIELD="torabo_chan torabo_zw3021" \
             -DKEYMAP_FILE=/tmp/torabo-zw3021.keymap
+      - name: Verify both configuration transports
+        working-directory: /tmp/torabo-west/build/zephyr
+        run: |
+          grep -qx 'CONFIG_ZW3021_BLE_RPC=y' .config
+          grep -qx 'CONFIG_ZW3021_SERIAL_RPC=y' .config
+          grep -qx 'CONFIG_BT_EXT_ADV_MAX_ADV_SET=2' .config
       - name: Package firmware and matching browser UI
         run: |
           mkdir -p artifacts
-          cp /tmp/torabo-west/build/zephyr/zmk.uf2 artifacts/torabo-chan-paw3222-zw3021-usb.uf2
+          cp /tmp/torabo-west/build/zephyr/zmk.uf2 artifacts/torabo-chan-paw3222-zw3021-usb-ble.uf2
           cp /tmp/torabo-west/zmk-driver-zw3021/docs/index.html artifacts/ZW3021-setup.html
           cp docs/ZW3021.md artifacts/README-ZW3021.md
           cp /tmp/torabo-west/zmk-driver-zw3021/LICENSE artifacts/LICENSE-ZW3021
