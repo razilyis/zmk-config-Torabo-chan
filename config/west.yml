@@ -14,6 +14,6 @@ manifest:
       revision: 2260e4756af61c35cac7fd47d29dfc20d9837675
     - name: zmk-driver-zw3021
       remote: razilyis
-      revision: ba13fafd43d2cf29553b4f50f7315328e48ae41b
+      revision: c699354451198ee8e8ac8d95e30207e91bdc2987
   self:
     path: config
