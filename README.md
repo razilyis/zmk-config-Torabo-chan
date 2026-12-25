@@ -1,6 +1,6 @@
-# Torabo-chan — 5 keys + PAW3222
+# Torabo-chan — 5 keys + PAW3222 + ZW3021
 
-ZW3021追加配線用の別ビルドを追加しています。[配線・ブラウザー設定の説明](docs/ZW3021.md)を参照してください。
+標準ファームウェアは指紋センサーZW3021に対応しています。[配線・ブラウザー設定の説明](docs/ZW3021.md)を参照してください。
 Keymap Editorで編集する5キーは共通で、指紋用の内部キーはビルド時に自動追加します。
 
 Seeed Studio XIAO nRF52840（ZMK v0.3.0 のボード名 `seeeduino_xiao_ble`）と、
@@ -12,34 +12,31 @@ PMW3610 用ではありません。ZMK Studio / DYA Studio は今回の構成に
 
 ## GitHub Actions でビルド
 
-1. **このフォルダーの中身をリポジトリ直下に**同期してください。
-   `.github/workflows/build.yml`、`build.yaml`、`config/` が直下にある構成です。
-2. GitHub の Actions を有効にし、push するか、Actions → Build firmware → Run workflow を実行します。
-3. 成功後、実行結果の Artifacts から `firmware` をダウンロードして展開します。
-4. XIAO を USB 接続し、リセットを素早く2回押してブートローダードライブを表示します。
-5. `torabo-chan-paw3222.uf2` をコピーします。
-6. Bluetooth では `Torabo-chan` をペアリングします。USB 接続時は通常 USB が優先されます。
+[Build firmware](https://github.com/razilyis/zmk-config-Torabo-chan/actions/workflows/build.yml) の成功した実行を開き、Artifacts から `zmk-config-Torabo-chan__main__torabo_chan-torabo_zw3021__sha…` をダウンロードして展開します。
+push（README.md・history.md だけの変更を除く）、プルリクエスト、手動実行に対応します。
 
-ローカルでは設定の静的検証とKiCad基板のピン照合を行っています。
-通常版の初回ビルド（コミット `d4c02c2`）はGitHub Actionsで成功しました。
-以降のコンパイル結果は各Actionsの実行結果を確認してください。
-実機でのポインター移動は確認済みです。2026-09-26にMCUを右側に置く使用方向へ軸補正を更新しました。
-補正後の方向・スクロールは、新しいUF2を書き込んで確認してください。
+| ファイル | 用途 |
+|---|---|
+| **torabo-chan-paw3222-zw3021-usb-ble.uf2** | 標準版。通常はこれだけを書き込みます |
+| torabo-chan-diagnostics.uf2 | 指紋センサー対応のまま定期診断ログを追加 |
+| torabo-chan-settings-reset.uf2 | 保存済みペアリングなどを消去する初期化専用 |
+| ZW3021-setup.html | ファームウェアと同じドライバーのリビジョンに対応する設定画面 |
 
-## USBログ版
+1. XIAO を USB 接続し、リセットを素早く2回押します。
+2. ブートローダードライブに標準版のUF2をコピーします。
+3. Bluetooth では `Torabo-chan` をペアリングします。USB 接続時は通常 USB が優先されます。
+4. 同梱のHTMLまたは[設定サイト](https://razilyis.github.io/zmk-driver-zw3021/)で指紋を設定します。
 
-Actionsの `firmware` には `torabo-chan-paw3222-usb-logging.uf2` も含まれます。
-ログを取りたいときはこちらを書き込み、データ通信対応USBケーブルでPCに接続します。
-通常版と同じキー・センサー設定に、ZMK公式の `zmk-usb-logging` snippetを追加しています。
-ZMK v0.3.0の既定DEBUGレベル（4）を利用します。
+## USB診断版
 
-ログ版は2秒ごとに `torabo_diag` の状態も表示します（`usb-diag-v1`）。
+標準版と診断版はどちらもUSB通信に `zmk-usb-logging` を使います。
+診断版は2秒ごとに `torabo_diag` の状態も表示します（`usb-diag-v1`）。
 `spi_ready` / `paw_ready` / `kscan_ready` が1なら、各デバイスの初期化は成功しています。
 `paw_ready=0` ならセンサー初期化に失敗しています。1でも光学的な追従まで保証しません。
 `motion_active=1` はMOTION端子のLowを意味します。負数はGPIO読み取りエラーです。
 `row_sample` は共通行の瞬間値で、キー番号や押下の確定結果ではありません。
 診断処理はGPIOを読むだけで、キースキャンやSPIのピン設定・コールバックは変更しません。
-通常版・設定リセット版にはこの診断処理を含めません。
+標準版・設定リセット版にはこの診断処理を含めません。
 
 1. Windowsのデバイスマネージャー → ポート（COMとLPT）で、XIAO接続時に現れるCOM番号を確認します。
 2. シリアル端末でそのCOMポートを開きます。設定は **115200 bps / 8 bit / パリティなし / 1 stop bit / フロー制御なし**、DTRは有効にします。
@@ -50,11 +47,11 @@ ZMK v0.3.0の既定DEBUGレベル（4）を利用します。
 USB接続前・COMポートを開く前の起動ログは取り逃がす場合があります。
 起動時のエラーを見る場合は、端末の再接続・ログ保存を有効にしてリセットを1回押してください。
 USB再列挙のタイミングによっては全起動ログが取れるとは限りません。
-ログ取得にはUSBが必要です。診断後は通常版UF2に戻せます。
+ログ取得にはUSBが必要です。診断後は標準版UF2に戻せます。
 
 `torabo-chan-settings-reset.uf2` はトラブル時の設定消去専用です。
-使用すると保存済みのペアリングなどが消えます。書き込み後は通常版を再度書き込み、
-PC側でも古いペアリングを削除して接続し直します。通常版と連続して両方書き込む必要はありません。
+使用すると保存済みのペアリングなどが消えます。書き込み後は標準版を再度書き込み、
+PC側でも古いペアリングを削除して接続し直します。標準版と連続して両方書き込む必要はありません。
 
 ## ボタン配置
 
@@ -68,14 +65,15 @@ SW2      SW1
 
 | スイッチ | 動作 |
 |---|---|
-| SW1 | 左クリック（長押しでドラッグ） |
-| SW2 | 短押しでPage Down、長押しでレイヤー2 |
+| SW1 | Backspace |
+| SW2 | 短押しでEnter、長押しでレイヤー2 |
 | SW3 | 短押しで中央クリック、200ms以上長押しでボールスクロール |
-| SW4 | 短押しでCtrl + Page Up、長押しでレイヤー1（スクロール） |
+| SW4 | 左クリック（長押しでドラッグ） |
 | SW5 | 右クリック |
 
 SW3 を押して200ms待ち、そのままボールを動かすと縦・横スクロールします。
 押してから判定までの200msは通常のポインター移動です。
+スクロール中はSW4・SW2・SW1でBluetoothプロファイル0・1・2を選びます。SW5は選択中のペアリングを消去します。
 レイヤー2ではSW1がリセット、SW5がブートローダーです。キー割り当てはGitHub側で編集された内容を維持しています。
 SW3 の長押しはスクロール用なので、中央ボタンを押し続ける操作には割り当てていません。
 
@@ -111,7 +109,7 @@ JSONの配列順はbindingsと同じ **SW1, SW2, SW3, SW4, SW5** に保ちます
 |---|---|---|---|
 | MOTION | D0 | P0.02 | センサー割り込み、active low |
 | Row0 | D1 | P0.03 | 全5キー共通のダイオードK側 |
-| Row1 | D2 | P0.28 | 今回は未使用 |
+| Row1 | D2 | P0.28 | ZW3021電源スイッチのEN |
 | Col4 | D3 | P0.29 | SW5 |
 | SDIO | D4 | P0.04 | SPI MOSI/MISOを同じピンへ割り当て |
 | SCLK | D5 | P0.05 | SPIクロック |
@@ -168,7 +166,9 @@ XIAO のLiPo電圧測定によるバッテリー残量通知を有効にして�
   (`edf5c0814fd3ea202e43aad2d68fd32e882a518c`)
 - [razilyis/zmk-driver-paw3222](https://github.com/razilyis/zmk-driver-paw3222/tree/2260e4756af61c35cac7fd47d29dfc20d9837675)
   (`2260e4756af61c35cac7fd47d29dfc20d9837675`)
-- Actions はZMK公式の再利用ワークフロー `@v0.3.0`。
+- [razilyis/zmk-driver-zw3021](https://github.com/razilyis/zmk-driver-zw3021/tree/317a993546f6efd2628e3f85893314dc7d73155a)
+
+Actions は `build.yaml` の3構成を `scripts/build_firmware.py` でビルドします。
 
 ドライバーのREADMEには元リポジトリ名が残っていますが、この設定のwest.ymlは
 ユーザー指定の **razilyis** から取得します。

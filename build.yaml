@@ -1,12 +1,13 @@
 include:
   - board: seeeduino_xiao_ble
-    shield: torabo_chan
-    artifact-name: torabo-chan-paw3222
+    shield: torabo_chan torabo_zw3021
+    snippet: zmk-usb-logging
+    artifact-name: torabo-chan-paw3222-zw3021-usb-ble
   - board: seeeduino_xiao_ble
-    shield: torabo_chan
+    shield: torabo_chan torabo_zw3021
     snippet: zmk-usb-logging
     cmake-args: -DCONFIG_TORABO_DIAGNOSTICS=y
-    artifact-name: torabo-chan-paw3222-usb-logging
+    artifact-name: torabo-chan-diagnostics
   - board: seeeduino_xiao_ble
     shield: settings_reset
     artifact-name: torabo-chan-settings-reset

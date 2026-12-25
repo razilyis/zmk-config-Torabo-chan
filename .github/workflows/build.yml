@@ -2,13 +2,56 @@ name: Build firmware
 
 on:
   push:
+    paths-ignore: [README.md, history.md]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  actions: write
 
 jobs:
   build:
-    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3.0
+    runs-on: ubuntu-latest
+    container: zmkfirmware/zmk-build-arm:stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare fingerprint keymap from current Keymap Editor source
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/prepare_zw3021.py config/torabo_chan.keymap /tmp/torabo-zw3021.keymap
+          mkdir -p /tmp/torabo-west/config
+          cp -R config/. /tmp/torabo-west/config/
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/torabo-west/modules
+            /tmp/torabo-west/tools
+            /tmp/torabo-west/zephyr
+            /tmp/torabo-west/bootloader
+            /tmp/torabo-west/zmk
+          key: zw3021-${{ runner.os }}-${{ hashFiles('config/west.yml') }}
+      - name: Fetch pinned dependencies
+        working-directory: /tmp/torabo-west
+        run: |
+          west init -l config
+          west update --fetch-opt=--filter=tree:0
+          west zephyr-export
+      - name: Build and verify standard, diagnostics and settings reset
+        run: python3 scripts/build_firmware.py /tmp/torabo-west /tmp/torabo-zw3021.keymap artifacts
+      - name: Package matching browser UI and documentation
+        id: package
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          cp /tmp/torabo-west/zmk-driver-zw3021/docs/index.html artifacts/ZW3021-setup.html
+          cp docs/ZW3021.md artifacts/README-ZW3021.md
+          cp /tmp/torabo-west/zmk-driver-zw3021/LICENSE artifacts/LICENSE-ZW3021
+          cp /tmp/torabo-zw3021.keymap artifacts/generated.keymap.txt
+          branch=$(printf '%s' "$BRANCH" | tr -c '[:alnum:]_.-' '-')
+          short_sha=$(printf %.7s "$GITHUB_SHA")
+          echo "name=zmk-config-Torabo-chan__${branch}__torabo_chan-torabo_zw3021__sha${short_sha}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: artifacts/
+          if-no-files-found: error
