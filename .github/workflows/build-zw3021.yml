@@ -35,9 +35,6 @@ jobs:
           west init -l config
           west update --fetch-opt=--filter=tree:0
           west zephyr-export
-      - name: Route Web Bluetooth replies to the active Torabo-chan HID host
-        working-directory: /tmp/torabo-west/zmk-driver-zw3021
-        run: git apply "$GITHUB_WORKSPACE/scripts/torabo-ble.patch"
       - name: Build PAW3222 and ZW3021 with USB and Bluetooth browser configuration
         working-directory: /tmp/torabo-west
         run: |
@@ -50,6 +47,7 @@ jobs:
         working-directory: /tmp/torabo-west/build/zephyr
         run: |
           grep -qx 'CONFIG_ZW3021_BLE_RPC=y' .config
+          grep -qx 'CONFIG_ZW3021_BLE_RPC_ACTIVE_PROFILE=y' .config
           grep -qx 'CONFIG_ZW3021_SERIAL_RPC=y' .config
           grep -qx 'CONFIG_BT_EXT_ADV_MAX_ADV_SET=2' .config
       - name: Package firmware and matching browser UI
